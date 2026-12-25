@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <TitleID>
+    <ID>CUSA13795</ID>
+    <ID>CUSA14876</ID>
+  </TitleID>
+
+  <!--
+    Why this unlocks 120 FPS (not just 60 FPS):
+    The patch at 0x017a9d90 removes CTR Nitro-Fueled's double-buffer VSync / flip-rate cap
+    (flipRate = 0 -> present on every VBlank).
+      - On a 60Hz display output:  flipRate 0 = up to 60 FPS
+      - On a 120Hz display output: flipRate 0 = up to 120 FPS
+    Pair with ctrnf120.elf (PS5 14.xx payload) + PS5 120Hz Output set to Automatic.
+  -->
+  <Metadata Title="Crash Team Racing Nitro-Fueled"
+            Name="120 FPS / Unlocked VSync (120Hz Mode)"
+            Note="Removes double-buffer VSync lock. Runs up to 120 FPS in 120Hz mode (60 FPS in 60Hz mode). Base patch credit: illusion."
+            Author="illusion / ctrnf120"
+            PatchVer="2.1"
+            AppVer="01.21"
+            AppElf="eboot.bin"
+            NeoRequires="120hz">
+    <PatchList>
+      <Line Type="bytes" Address="0x017a9d90" Value="41899688040000"/>
+    </PatchList>
+  </Metadata>
+
+  <Metadata Title="Crash Team Racing Nitro-Fueled"
+            Name="Disable Motion Blur (Recommended for 120Hz)"
+            Note="Eliminates 30fps-tuned motion blur smear at 60-120 FPS."
+            Author="illusion"
+            PatchVer="1.0"
+            AppVer="01.21"
+            AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x00ef0f52" Value="9090909090"/>
+    </PatchList>
+  </Metadata>
+
+  <Metadata Title="Crash Team Racing Nitro-Fueled"
+            Name="1080p Performance Mode (Helps Hold 120 FPS)"
+            Note="Forces 1080p render target on PS4 Pro / PS5 BC for higher framerate headroom."
+            Author="TroyWarez"
+            PatchVer="1.0"
+            AppVer="01.21"
+            AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x017a9db3" Value="84"/>
+    </PatchList>
+  </Metadata>
+</Patch>

@@ -1,0 +1,65 @@
+name: Build PS5 14.xx CTR NF 120Hz Payload
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-ps5-elf:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Clang 18 & PS5 Payload SDK prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 make wget unzip zip python3 python3-pyelftools
+
+      - name: Download ps5-payload-dev/sdk
+        run: |
+          wget -q https://github.com/ps5-payload-dev/sdk/releases/latest/download/ps5-payload-sdk.zip
+          sudo unzip -q -d /opt ps5-payload-sdk.zip
+          rm -f ps5-payload-sdk.zip
+          echo "PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk" >> "$GITHUB_ENV"
+          echo "/opt/ps5-payload-sdk/bin" >> "$GITHUB_PATH"
+          ls -la /opt/ps5-payload-sdk/include/ps5 || true
+
+      - name: Compile ctrnf120.elf & package Homebrew bundle
+        run: |
+          make homebrew
+          file ctrnf120.elf
+          ls -lh ctrnf120.elf homebrew/CTRNF-120Hz/eboot.elf
+
+      - name: Create ready-to-install Homebrew ZIP
+        run: |
+          mkdir -p dist
+          cp ctrnf120.elf dist/ctrnf120.elf
+          zip -r dist/CTRNF-120Hz-PS5-Homebrew.zip \
+            ctrnf120.elf \
+            homebrew/CTRNF-120Hz \
+            patches/CTRNF-120FPS-Orbis.xml \
+            scripts/ctrnf120_cli.py \
+            README.md
+
+      - name: Upload PS5 ELF & Homebrew Bundle artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ctrnf120-ps5-14xx-payload
+          path: |
+            dist/ctrnf120.elf
+            dist/CTRNF-120Hz-PS5-Homebrew.zip
+
+      - name: Attach to GitHub Release (on tag push)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/ctrnf120.elf
+            dist/CTRNF-120Hz-PS5-Homebrew.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
